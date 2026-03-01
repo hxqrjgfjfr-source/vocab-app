@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>My Vocabulary App</title>
+<style>
+body { font-family: Arial; text-align:center; padding:20px; }
+button { padding:10px; margin:5px; font-size:18px; }
+input { padding:10px; margin:5px; font-size:18px; }
+</style>
+</head>
+
+<body>
+
+<h2>英単語学習</h2>
+
+<div id="study">
+<h3 id="word"></h3>
+<button onclick="speak()">🔊 発音</button>
+<br>
+<input id="answer" placeholder="意味を入力">
+<button onclick="checkAnswer()">回答</button>
+<button onclick="startVoice()">🎤 音声入力</button>
+<p id="result"></p>
+</div>
+
+<hr>
+
+<h3>単語登録</h3>
+<input id="newEnglish" placeholder="英単語">
+<input id="newJapanese" placeholder="意味">
+<button onclick="addWord()">登録</button>
+
+<script>
+
+let words = JSON.parse(localStorage.getItem("words")) || [
+{english:"apple", japanese:"りんご", interval:1, easiness:2.5, nextReview:Date.now()}
+];
+
+let currentWord;
+
+function save(){
+localStorage.setItem("words", JSON.stringify(words));
+}
+
+function getTodayWords(){
+let now = Date.now();
+return words.filter(w => w.nextReview <= now);
+}
+
+function showWord(){
+let today = getTodayWords();
+if(today.length === 0){
+document.getElementById("word").innerText="今日の復習なし";
+return;
+}
+currentWord = today[Math.floor(Math.random()*today.length)];
+document.getElementById("word").innerText=currentWord.english;
+}
+
+function checkAnswer(){
+let input=document.getElementById("answer").value;
+if(input.includes(currentWord.japanese)){
+document.getElementById("result").innerText="正解";
+updateWord(5);
+}else{
+document.getElementById("result").innerText="不正解";
+updateWord(2);
+}
+document.getElementById("answer").value="";
+save();
+setTimeout(showWord,1000);
+}
+
+function updateWord(quality){
+if(quality<3){
+currentWord.interval=1;
+}else{
+currentWord.easiness += (0.1-(5-quality)*(0.08+(5-quality)*0.02));
+currentWord.interval *= currentWord.easiness;
+}
+currentWord.nextReview=Date.now()+currentWord.interval*86400000;
+}
+
+function addWord(){
+words.push({
+english:document.getElementById("newEnglish").value,
+japanese:document.getElementById("newJapanese").value,
+interval:1,
+easiness:2.5,
+nextReview:Date.now()
+});
+save();
+alert("登録しました");
+}
+
+function speak(){
+let msg=new SpeechSynthesisUtterance(currentWord.english);
+msg.lang="en-US";
+speechSynthesis.speak(msg);
+}
+
+// 音声入力
+function startVoice(){
+let rec=new webkitSpeechRecognition();
+rec.lang="ja-JP";
+rec.onresult=e=>{
+document.getElementById("answer").value=e.results[0][0].transcript;
+};
+rec.start();
+}
+
+showWord();
+
+</script>
+
+</body>
+</html>
